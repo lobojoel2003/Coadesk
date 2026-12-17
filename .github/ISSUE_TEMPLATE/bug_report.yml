@@ -1,0 +1,31 @@
+name: Bug report
+description: Something in Coadesk does not work as expected.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Go to ...\n2. Click ...\n3. See ..."
+  - type: input
+    id: version
+    attributes:
+      label: Version and build
+      description: Shown in the site footer and at /healthz, e.g. v1.0.0 · build 42.
+  - type: dropdown
+    id: database
+    attributes:
+      label: Database
+      options: [PostgreSQL, SQLite]
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Remove applicant names, emails and other personal details first.

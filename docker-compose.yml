@@ -1,0 +1,52 @@
+# Run Coadesk with PostgreSQL:
+#   cp .env.example .env   # then set DJANGO_SECRET_KEY and the rest
+#   docker compose up -d
+#   docker compose exec web coadesk-entrypoint manage seed_demo   # optional demo data
+#
+# Add a local language model for guideline suggestions:
+#   docker compose --profile llm up -d
+#   docker compose exec ollama ollama pull llama3.1:8b
+#   and set COADESK_LLM_URL=http://ollama:11434/v1 in .env
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: coadesk
+      POSTGRES_USER: coadesk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-coadesk}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coadesk -d coadesk"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    image: ghcr.io/lobojoel2003/coadesk:${COADESK_VERSION:-latest}
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://coadesk:${POSTGRES_PASSWORD:-coadesk}@db:5432/coadesk
+    ports:
+      - "${COADESK_PORT:-8000}:8000"
+    volumes:
+      - media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["llm"]
+    restart: unless-stopped
+    volumes:
+      - ollama:/root/.ollama
+
+volumes:
+  pgdata:
+  media:
+  ollama:

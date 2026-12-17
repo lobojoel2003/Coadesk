@@ -1,0 +1,214 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  FORCE_COLOR: "1"
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Ruff lint
+        run: ruff check --output-format=github .
+      - name: Ruff format
+        run: ruff format --check .
+
+  test-postgres:
+    name: Tests (PostgreSQL 16, Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: coadesk
+          POSTGRES_PASSWORD: coadesk
+          POSTGRES_DB: coadesk
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U coadesk"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://coadesk:coadesk@localhost:5432/coadesk
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install
+        run: |
+          pip install -r requirements-dev.txt
+          pip install --no-deps -e .
+      - name: Migrations are up to date
+        run: python manage.py makemigrations --check --dry-run
+        env:
+          DJANGO_DEBUG: "true"
+      - name: Production checks and static files
+        env:
+          DJANGO_SECRET_KEY: ci-only-not-a-real-secret-0123456789abcdefghijklmnop
+          DJANGO_ALLOWED_HOSTS: coa.example.gov
+          DJANGO_SECURE_SSL_REDIRECT: "true"
+          DJANGO_SECURE_HSTS_SECONDS: "31536000"
+          DJANGO_STATIC_ROOT: ${{ runner.temp }}/static
+        run: |
+          python manage.py check --deploy --fail-level ERROR
+          python manage.py collectstatic --noinput -v0
+      - name: Migrate and load the demo
+        env:
+          DJANGO_DEBUG: "true"
+          DJANGO_MEDIA_ROOT: ${{ runner.temp }}/media
+        run: |
+          python manage.py migrate --noinput -v0
+          python manage.py seed_demo --no-users
+      - name: Tests
+        run: pytest --cov --cov-report=term --cov-report=xml --junitxml=junit.xml
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.python == '3.13'
+        with:
+          name: coverage-and-junit
+          path: |
+            coverage.xml
+            junit.xml
+          retention-days: 14
+
+  test-sqlite:
+    name: Tests (SQLite fallback)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: |
+          pip install -r requirements-dev.txt
+          pip install --no-deps -e .
+      - run: pytest -q
+
+  package:
+    name: Build package
+    needs: [lint, test-postgres, test-sqlite]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Stamp build metadata
+        id: meta
+        run: |
+          echo "version=$(python scripts/version.py)" >> "$GITHUB_OUTPUT"
+          echo "build=$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
+          python scripts/version.py --stamp
+      - name: Build wheel and sdist
+        run: |
+          pip install build
+          python -m build
+          (cd dist && sha256sum * > SHA256SUMS)
+      - name: Install the wheel and run it
+        run: |
+          python -m venv /tmp/wheel-check
+          /tmp/wheel-check/bin/pip install dist/*.whl
+          cd /tmp && DJANGO_DEBUG=true COADESK_HOME=/tmp /tmp/wheel-check/bin/coadesk check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coadesk-${{ steps.meta.outputs.version }}-build.${{ steps.meta.outputs.build }}
+          path: dist/
+          retention-days: 30
+
+  image:
+    name: Container image
+    needs: [lint, test-postgres, test-sqlite]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PUBLISH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Build metadata
+        id: build
+        run: |
+          echo "version=$(python3 scripts/version.py)" >> "$GITHUB_OUTPUT"
+          echo "number=$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
+          echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: env.PUBLISH == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/coadesk
+          tags: |
+            type=edge,branch=main
+            type=raw,value=build-${{ steps.build.outputs.number }}
+            type=sha,format=short
+            type=ref,event=pr
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ env.PUBLISH == 'true' }}
+          load: ${{ env.PUBLISH != 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ steps.build.outputs.version }}
+            BUILD_NUMBER=${{ steps.build.outputs.number }}
+            GIT_SHA=${{ github.sha }}
+            BUILD_DATE=${{ steps.build.outputs.date }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke-test the image
+        if: env.PUBLISH != 'true'
+        run: |
+          image=$(echo "${{ steps.meta.outputs.tags }}" | head -n1)
+          docker run -d --name smoke -p 8000:8000 \
+            -e DJANGO_SECRET_KEY=ci-smoke-test-secret-0123456789abcdefghij \
+            -e DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1 \
+            -e DJANGO_SECURE_COOKIES=false \
+            -e DATABASE_URL=sqlite:////app/media/smoke.sqlite3 \
+            "$image"
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/healthz; then echo; break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8000/healthz | grep '"status": "ok"'
+          docker logs smoke | tail -n 20

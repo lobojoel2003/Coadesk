@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest something that would help your commission.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What does your commission, staff or applicants struggle with today?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+  - type: textarea
+    id: ordinance
+    attributes:
+      label: Ordinance or guideline context
+      description: If it depends on how your ordinance works, quote or link the relevant section.
