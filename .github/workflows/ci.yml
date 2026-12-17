@@ -90,7 +90,7 @@ jobs:
           python manage.py seed_demo --no-users
       - name: Tests
         run: pytest --cov --cov-report=term --cov-report=xml --junitxml=junit.xml
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && matrix.python == '3.13'
         with:
           name: coverage-and-junit
@@ -141,7 +141,7 @@ jobs:
           python -m venv /tmp/wheel-check
           /tmp/wheel-check/bin/pip install dist/*.whl
           cd /tmp && DJANGO_DEBUG=true COADESK_HOME=/tmp /tmp/wheel-check/bin/coadesk check
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: coadesk-${{ steps.meta.outputs.version }}-build.${{ steps.meta.outputs.build }}
           path: dist/
