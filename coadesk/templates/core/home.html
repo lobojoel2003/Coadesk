@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}{{ commission.name }}{% endblock %}
+{% block head %}{% include "includes/map_assets.html" %}{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <div class="eyebrow">{{ commission.municipality|default:"Historic district" }}</div>
+    <h1>Change a historic building with confidence.</h1>
+    <p class="lede">{{ commission.intro|default:"Pick your building, describe the work and see the design guidelines that apply before you apply. Small, in-kind repairs can be approved by staff in days; larger changes go to the commission." }}</p>
+    <div class="actions">
+      <a class="btn btn-lg" href="{% url 'applications:apply' %}">Start an application</a>
+      <a class="btn btn-secondary btn-lg" href="{% url 'guidelines:index' %}">Read the guidelines</a>
+    </div>
+    <div class="hero-stats">
+      <div><strong>{{ stats.properties|intcomma }}</strong>buildings mapped</div>
+      <div><strong>{{ stats.sections }}</strong>guideline sections</div>
+      <div><strong>{{ stats.decisions|intcomma }}</strong>decisions on record</div>
+    </div>
+  </div>
+  <div class="hero-map">{% include "includes/map.html" with map_mode="browse" %}</div>
+</section>
+
+<section class="section">
+  <div class="eyebrow">How it works</div>
+  <h2>From idea to certificate</h2>
+  <div class="steps" style="margin-top:1.25rem">
+    <div class="step"><h3>Pick the building</h3><p>Find it on the district map. You will see whether it is a landmark, contributing or non-contributing.</p></div>
+    <div class="step"><h3>Describe the work</h3><p>"Replace windows on the side elevation." The matching guidelines, with pictures, appear as you type.</p></div>
+    <div class="step"><h3>Know the path</h3><p>See whether staff can approve it administratively or it needs a commission hearing, and why.</p></div>
+    <div class="step"><h3>Get your certificate</h3><p>Follow your application online. Once approved, print the certificate and post it on site.</p></div>
+  </div>
+</section>
+
+<section class="section split">
+  <div class="card">
+    <div class="card-title"><h2>Recent decisions</h2><a href="{% url 'archive:search' %}">Search all decisions →</a></div>
+    {% if recent_decisions %}
+      {% for record in recent_decisions %}
+      <div class="decision-row">
+        <div class="date">{{ record.decided_on|date:"M j, Y" }}</div>
+        <div>
+          <a class="addr" href="{{ record.get_absolute_url }}">{{ record.address }}</a>
+          <p>{{ record.summary|truncatewords:24 }}</p>
+        </div>
+        <div><span class="badge {{ record.outcome_class }}">{{ record.get_outcome_display }}</span></div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="empty">No decisions yet.</p>
+    {% endif %}
+  </div>
+  <div class="stack">
+    <div class="card">
+      <div class="eyebrow">Next public meeting</div>
+      {% if upcoming_meeting %}
+        <h3><a href="{{ upcoming_meeting.get_public_url }}">{{ upcoming_meeting.starts_at|date:"l, F j" }}</a></h3>
+        <p class="muted">{{ upcoming_meeting.starts_at|date:"g:i A" }}{% if upcoming_meeting.location %} · {{ upcoming_meeting.location }}{% endif %}</p>
+        <a class="btn btn-secondary btn-sm" href="{{ upcoming_meeting.get_public_url }}">See the agenda</a>
+      {% else %}
+        <p class="muted">{{ commission.meeting_schedule|default:"No meeting is scheduled yet." }}</p>
+      {% endif %}
+    </div>
+    <div class="card tint">
+      <h3>Already applied?</h3>
+      <p class="muted">Use the private link in your confirmation email to follow your application. Anyone can check a posted certificate.</p>
+      <form class="searchbar" action="{% url 'applications:verify_lookup' %}" method="get">
+        <label class="sr-only" for="verify-n">Certificate number</label>
+        <input id="verify-n" type="text" name="n" placeholder="COA-2026-001">
+        <button class="btn btn-secondary" type="submit">Verify</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

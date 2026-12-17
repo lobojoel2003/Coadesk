@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ record.address }}, {{ record.decided_on|date:"F j, Y" }}{% endblock %}
+{% block content %}
+<nav class="small muted" style="margin-bottom:0.8rem"><a href="{% url 'archive:search' %}">Decision archive</a> / {{ record.decided_on|date:"Y" }}</nav>
+<div class="app-head">
+  <div>
+    <div class="number">{{ record.get_review_kind_display }} · {{ record.decided_on|date:"F j, Y" }}{% if record.certificate_number %} · {{ record.certificate_number }}{% endif %}</div>
+    <h1>{{ record.address }}</h1>
+    <div class="badges"><span class="badge {{ record.outcome_class }}">{{ record.get_outcome_display }}</span>{% for wt in record.work_types.all %}<span class="badge plain">{{ wt.name }}</span>{% endfor %}</div>
+  </div>
+  {% if record.property %}<a class="btn btn-secondary" href="{{ record.property.get_absolute_url }}">Property history</a>{% endif %}
+</div>
+<div class="split">
+  <div class="stack">
+    <div class="card"><h2>The work</h2><p>{{ record.summary|linebreaksbr }}</p></div>
+    {% if record.conditions %}<div class="card"><h2>Conditions</h2><ol>{% for line in record.conditions.splitlines %}{% if line.strip %}<li>{{ line }}</li>{% endif %}{% endfor %}</ol></div>{% endif %}
+    {% if citations %}
+    <div class="card"><h2>Guidelines applied</h2>
+      {% for c in citations %}{% include "includes/guideline_card.html" with section=c.section %}{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  <aside class="stack">
+    <div class="card small">
+      <dl class="kv">
+        <dt>Decided</dt><dd>{{ record.decided_on|date:"F j, Y" }}</dd>
+        <dt>Outcome</dt><dd>{{ record.get_outcome_display }}</dd>
+        <dt>Review</dt><dd>{{ record.get_review_kind_display }}</dd>
+        <dt>Source</dt><dd>{{ record.get_source_display }}{% if record.source_reference %} ({{ record.source_reference }}){% endif %}</dd>
+      </dl>
+      {% if record.certificate_number and record.is_approval %}<p style="margin:0.8rem 0 0"><a href="{% url 'applications:verify' record.certificate_number %}">Verify certificate</a></p>{% endif %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

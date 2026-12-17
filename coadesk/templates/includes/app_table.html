@@ -1,0 +1,18 @@
+{% load coadesk humanize %}
+{% if apps %}
+<table class="table">
+  <thead><tr><th>Application</th><th>Work</th><th>Track</th><th class="num">Received</th></tr></thead>
+  <tbody>
+  {% for app in apps %}
+    <tr>
+      <td><a class="row-link" href="{{ app.get_absolute_url }}">{{ app.property.address }}</a><div class="small muted">{{ app.number }} · {{ app.get_status_display }}</div></td>
+      <td class="small">{{ app.work_label }}</td>
+      <td>{% track_badge app.review_track %}</td>
+      <td class="num small muted nowrap">{{ app.submitted_at|naturalday:"M j" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">{{ empty }}</p>
+{% endif %}

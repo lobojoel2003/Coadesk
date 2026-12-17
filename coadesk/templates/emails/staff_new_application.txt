@@ -1,0 +1,12 @@
+{% autoescape off %}A new application was submitted.
+
+{{ application.number }} · {{ application.property.address }}
+Applicant: {{ application.applicant_name }} ({{ application.get_applicant_role_display }}), {{ application.applicant_email }}
+Review path: {{ application.get_review_track_display }}
+
+{{ application.project_summary }}
+{% for item in application.items.all %}
+- {{ item.label|capfirst }}{% endfor %}
+
+Open it: {{ staff_url }}
+{% endautoescape %}

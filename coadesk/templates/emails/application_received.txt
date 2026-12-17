@@ -1,0 +1,13 @@
+{% autoescape off %}Dear {{ application.applicant_name }},
+
+The {{ commission.name }} received your application {{ application.number }} for work at {{ application.property.address }}.
+
+Review path: {{ application.get_review_track_display }}
+{% if application.review_track == "administrative" %}Staff can approve this work without a public hearing. Most minor works are decided within ten business days.{% elif application.review_track == "full" %}This work needs review by the full commission. Staff will place it on the agenda of an upcoming public meeting and let you know the date.{% else %}This work may not need a certificate. Staff will confirm.{% endif %}
+
+Follow your application here (keep this link private):
+{{ tracking_url }}
+
+{{ commission.staff_name|default:"Commission staff" }}
+{{ commission.name }}{% if commission.phone %} · {{ commission.phone }}{% endif %}
+{% endautoescape %}

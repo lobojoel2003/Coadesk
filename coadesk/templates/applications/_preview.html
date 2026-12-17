@@ -1,0 +1,28 @@
+{% load coadesk %}
+{% if triage %}
+<div class="verdict {{ triage.track }}">
+  <h3>{% track_badge triage.track %}</h3>
+  <p>{{ triage.summary }}</p>
+  <ul>{% for item in triage.items %}{% for reason in item.reasons %}<li>{{ reason }}</li>{% endfor %}{% endfor %}</ul>
+</div>
+{% endif %}
+{% if property and property.status == "non_contributing" %}
+<p class="small muted">{{ property.address }} is non-contributing, so the commission looks mainly at the effect on its neighbours and the street.</p>
+{% endif %}
+{% if matches %}
+  <h3 style="font-family:var(--sans);font-size:0.95rem;margin:0.4rem 0 0.2rem">Guidelines that apply</h3>
+  {% for match in matches %}{% include "includes/guideline_card.html" with section=match.section reasons=match.reasons link_target="_blank" %}{% endfor %}
+{% elif works %}
+  <p class="muted small">No section matches yet. Add a little more detail to the description.</p>
+{% else %}
+  <div class="placeholder">Choose the kind of work to see the matching guidelines.</div>
+{% endif %}
+{% if precedents %}
+  <h3 style="font-family:var(--sans);font-size:0.95rem;margin:1.2rem 0 0.4rem">Past decisions on similar work</h3>
+  <ul class="list small">
+  {% for p in precedents %}
+    <li><a class="title" href="{{ p.record.get_absolute_url }}" target="_blank">{{ p.record.address }}</a> <span class="badge {{ p.record.outcome_class }}">{{ p.record.get_outcome_display }}</span>
+      <div class="meta">{{ p.record.decided_on|date:"M Y" }} · {{ p.record.summary|truncatewords:16 }}</div></li>
+  {% endfor %}
+  </ul>
+{% endif %}

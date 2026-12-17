@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Edit staff report · {{ application.number }}{% endblock %}
+{% block content %}
+<nav class="small muted" style="margin-bottom:0.8rem"><a href="{% url 'applications:list' %}">Applications</a> / <a href="{{ application.get_absolute_url }}">{{ application.number }}</a> / Staff report</nav>
+<div class="page-head"><div><h1>Edit the staff report</h1><p class="muted">{{ application.property.address }}</p></div></div>
+<form method="post" class="split">{% csrf_token %}
+  <div class="card">{% include "includes/field.html" with field=form.body %}</div>
+  <div class="stack sticky">
+    <div class="card">
+      {% include "includes/field.html" with field=form.recommendation %}
+      {% include "includes/field.html" with field=form.suggested_conditions %}
+      <div class="actions"><button class="btn" type="submit">Save report</button><a class="btn btn-ghost" href="{{ application.get_absolute_url }}#report">Cancel</a></div>
+    </div>
+    <div class="card tint small">
+      <h3>Formatting</h3>
+      <p><code>## Heading</code> · <code>### Subheading</code><br><code>- bullet</code> · <code>1. numbered</code><br><code>&gt; quotation</code> · <code>**bold**</code></p>
+    </div>
+  </div>
+</form>
+{% endblock %}

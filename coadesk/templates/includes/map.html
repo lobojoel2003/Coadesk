@@ -1,0 +1,14 @@
+{% load static %}
+<div class="map {{ map_class }}" data-map
+     data-geojson="{% url 'properties:geojson' %}"
+     data-mode="{{ map_mode|default:'browse' }}"
+     data-lat="{{ commission.map_center_lat }}" data-lng="{{ commission.map_center_lng }}" data-zoom="{{ commission.map_zoom }}"
+     {% if commission.map_show_tiles and map_tile_url %}data-tiles="{{ map_tile_url }}" data-attribution="{{ map_attribution }}"{% endif %}
+     {% if map_selected %}data-selected="{{ map_selected }}"{% endif %}
+     role="region" aria-label="Map of the historic district"></div>
+<div class="map-legend" aria-hidden="true">
+  <span><i style="background:#c9a23a"></i>Individual landmark</span>
+  <span><i style="background:#9b3b2a"></i>Contributing</span>
+  <span><i style="background:#9aa3a3"></i>Non-contributing</span>
+  <span><i style="border:2px dashed #9b3b2a"></i>District boundary</span>
+</div>

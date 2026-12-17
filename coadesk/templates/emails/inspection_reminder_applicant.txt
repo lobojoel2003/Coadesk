@@ -1,0 +1,10 @@
+{% autoescape off %}Dear {{ application.applicant_name }},
+
+Commission staff plan to view the completed work at {{ application.property.address }} on or about {{ inspection.due_on|date:"F j, Y" }} to confirm it matches certificate {{ decision.certificate_number }}. The visit is usually from the street; you don't need to be home.
+
+If the work is not finished yet, please reply to let staff know.
+
+Your application: {{ tracking_url }}
+
+{{ commission.name }}
+{% endautoescape %}

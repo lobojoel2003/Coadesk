@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load coadesk %}
+{% block title %}Application {{ application.number }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="app-head">
+  <div>
+    <div class="number">Application {{ application.number }}</div>
+    <h1>{{ application.property.address }}</h1>
+    <div class="badges"><span class="badge {{ application.status_class }}">{{ application.get_status_display }}</span>{% track_badge application.review_track %}</div>
+  </div>
+  {% if decision %}<a class="btn btn-lg" href="{% url 'applications:track_certificate' application.token %}">{% if decision.is_approval %}View and print certificate{% else %}View the decision notice{% endif %}</a>{% endif %}
+</div>
+<div class="split">
+  <div class="stack">
+    {% if decision %}
+      <div class="callout {% if decision.is_approval or decision.outcome == 'not_required' %}good{% else %}bad{% endif %}">
+        <h3>{{ decision.get_outcome_display }} on {{ decision.decided_on|date:"F j, Y" }}</h3>
+        {% if decision.certificate_number %}<p>Certificate <strong>{{ decision.certificate_number }}</strong>, valid until {{ decision.expires_on|date:"F j, Y" }}. Post it where it can be seen from the street while work is under way.</p>{% endif %}
+        {% if decision.conditions_list %}<p><strong>Conditions</strong></p><ol>{% for c in decision.conditions_list %}<li>{{ c }}</li>{% endfor %}</ol>{% endif %}
+      </div>
+    {% elif upcoming_item %}
+      <div class="callout warn"><h3>Scheduled for the commission</h3><p>Your application will be heard on <strong>{{ upcoming_item.meeting.starts_at|date:"l, F j, Y" }} at {{ upcoming_item.meeting.starts_at|date:"g:i A" }}</strong>{% if upcoming_item.meeting.location %} at {{ upcoming_item.meeting.location }}{% endif %}. You or a representative should attend to answer questions.</p></div>
+    {% elif application.review_track == "administrative" %}
+      <div class="callout good"><h3>Eligible for staff approval</h3><p>Staff can approve this work without a hearing. Most minor works are decided within ten business days.</p></div>
+    {% elif application.review_track == "none" %}
+      <div class="callout good"><h3>Likely no certificate needed</h3><p>Staff will confirm and send you a written note.</p></div>
+    {% else %}
+      <div class="callout"><h3>In the queue for review</h3><p>Staff will review the application and place it on the agenda of an upcoming commission meeting.</p></div>
+    {% endif %}
+
+    <div class="card">
+      <h2>Proposed work</h2>
+      <p>{{ application.project_summary }}</p>
+      <ul class="work-list">
+        {% for item in application.items.all %}
+        <li><div class="what">{{ item.label|capfirst }}</div><div class="small muted">{{ item.description }}</div></li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    {% if citations %}
+    <div class="card">
+      <h2>Guidelines staff will apply</h2>
+      {% for citation in citations %}{% include "includes/guideline_card.html" with section=citation.section %}{% endfor %}
+    </div>
+    {% endif %}
+
+    {% if application.photos.all %}
+    <div class="card"><h2>Your photos</h2><div class="photos">{% for photo in application.photos.all %}<a href="{{ photo.image.url }}"><img src="{{ photo.image.url }}" alt="{{ photo.caption|default:'Application photo' }}" loading="lazy"></a>{% endfor %}</div></div>
+    {% endif %}
+  </div>
+  <aside class="stack sticky">
+    <div class="card">
+      <h3>Progress</h3>
+      <ol class="timeline">
+        {% for step in timeline %}
+        <li class="{% if step.done %}done{% endif %}"><span class="dot"></span><strong>{{ step.label }}</strong>{% if step.date %}<span class="when">{{ step.date|date:"M j, Y" }}</span>{% endif %}</li>
+        {% endfor %}
+      </ol>
+    </div>
+    <div class="card tint small">
+      <p><strong>Keep this link private.</strong> Anyone with it can see this page. Questions? Contact {{ commission.staff_name|default:"commission staff" }}{% if commission.email %} at <a href="mailto:{{ commission.email }}">{{ commission.email }}</a>{% endif %}.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}

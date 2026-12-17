@@ -1,0 +1,1 @@
+{% autoescape off %}Inspection due {{ inspection.due_on|date:"M j" }}: {{ application.property.address }} ({{ decision.certificate_number }}){% endautoescape %}

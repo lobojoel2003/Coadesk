@@ -1,0 +1,1 @@
+{% autoescape off %}Decision on application {{ application.number }}: {{ decision.get_outcome_display }}{% endautoescape %}

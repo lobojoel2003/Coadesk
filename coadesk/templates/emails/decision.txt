@@ -1,0 +1,17 @@
+{% autoescape off %}Dear {{ application.applicant_name }},
+
+Your application {{ application.number }} for {{ application.property.address }} was decided on {{ decision.decided_on|date:"F j, Y" }}: {{ decision.get_outcome_display }}.
+{% if decision.certificate_number %}
+Certificate of appropriateness: {{ decision.certificate_number }}
+Valid until: {{ decision.expires_on|date:"F j, Y" }}
+{% endif %}{% if decision.conditions_list %}
+Conditions:
+{% for c in decision.conditions_list %}{{ forloop.counter }}. {{ c }}
+{% endfor %}{% endif %}
+View and print the {% if decision.certificate_number %}certificate{% else %}decision notice{% endif %}:
+{{ tracking_url }}
+{% if decision.is_approval %}
+Please post the certificate where it can be seen from the street while work is under way. Staff will inspect the completed work to confirm it matches the approval. This certificate does not replace a building permit.
+{% endif %}
+{{ commission.name }}
+{% endautoescape %}

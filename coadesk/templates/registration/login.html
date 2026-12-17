@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Staff sign in{% endblock %}
+{% block content %}
+<div class="auth card">
+  <div class="eyebrow">Commission staff and members</div>
+  <h1 style="font-size:1.7rem">Sign in</h1>
+  {% if form.errors %}<div class="form-errors">Your username and password did not match. Please try again.</div>{% endif %}
+  <form method="post" action="{% url 'login' %}">
+    {% csrf_token %}
+    <div class="field"><label for="id_username">Username</label>{{ form.username }}</div>
+    <div class="field"><label for="id_password">Password</label>{{ form.password }}</div>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn btn-block" type="submit">Sign in</button>
+  </form>
+  <p class="small muted" style="margin-top:1rem">Applying for a certificate? You don't need an account. <a href="{% url 'applications:apply' %}">Start an application</a>.</p>
+</div>
+{% endblock %}

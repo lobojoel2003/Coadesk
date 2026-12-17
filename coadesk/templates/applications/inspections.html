@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Inspections{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Staff desk</div><h1>Follow-up inspections</h1><p class="muted">Every approval schedules an inspection to confirm the work matches the certificate. Reminders go out {{ commission.reminder_lead_days }} days before each is due.</p></div>
+  {% if calendar_url %}<a class="btn btn-secondary" href="{{ calendar_url }}" title="Copy this link into your calendar app to subscribe">Subscribe in your calendar</a>{% endif %}
+</div>
+<div class="chips" style="margin-bottom:1rem">
+  <a class="chip {% if show == 'open' %}active{% endif %}" href="?show=open">Open</a>
+  {% for value, label in statuses %}{% if value != "scheduled" %}<a class="chip {% if show == value %}active{% endif %}" href="?show={{ value }}">{{ label }}</a>{% endif %}{% endfor %}
+  <a class="chip {% if show == 'all' %}active{% endif %}" href="?show=all">All</a>
+</div>
+<div class="card flush">
+  <table class="table">
+    <thead><tr><th>Property</th><th>Certificate</th><th>Due</th><th>Status</th><th>Record result</th></tr></thead>
+    <tbody>
+    {% for inspection in inspections %}
+      {% with app=inspection.decision.application %}
+      <tr>
+        <td><a class="row-link" href="{{ app.get_absolute_url }}">{{ app.property.address }}</a><div class="small muted">{{ app.work_label }}</div></td>
+        <td class="small mono">{{ inspection.decision.certificate_number }}</td>
+        <td class="small nowrap">{{ inspection.due_on|date:"M j, Y" }}{% if inspection.is_overdue %}<div><span class="badge bad">Overdue</span></div>{% elif inspection.is_open %}<div class="muted">{{ inspection.due_on|naturalday }}</div>{% endif %}</td>
+        <td><span class="badge {% if inspection.status == 'passed' %}ok{% elif inspection.status == 'failed' %}bad{% elif inspection.status == 'waived' %}muted{% else %}warn{% endif %}">{{ inspection.get_status_display }}</span>{% if inspection.reminder_sent_at %}<div class="small muted">Reminder sent</div>{% endif %}</td>
+        <td>
+          {% if is_staff_member %}
+          <form method="post" action="{% url 'applications:inspection_update' inspection.pk %}" class="inline-form">{% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <input type="hidden" name="due_on" value="{{ inspection.due_on|date:'Y-m-d' }}">
+            <select name="status" aria-label="Status">{% for value, label in statuses %}<option value="{{ value }}" {% if value == inspection.status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+            <input type="text" name="inspector" value="{{ inspection.inspector }}" placeholder="Inspector" aria-label="Inspector" style="max-width:140px">
+            <input type="hidden" name="completed_on" value="{{ inspection.completed_on|date:'Y-m-d' }}">
+            <input type="hidden" name="notes" value="{{ inspection.notes }}">
+            <button class="btn btn-secondary btn-sm" type="submit">Save</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endwith %}
+    {% empty %}
+      <tr><td colspan="5" class="empty" style="padding:1.2rem">No inspections here.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}District map{% endblock %}
+{% block head %}{% include "includes/map_assets.html" %}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">{{ district.name|default:"Historic district" }}</div>
+    <h1>District map</h1>
+    <p class="muted">{{ properties|length }} building{{ properties|length|pluralize }}{% if district.designated_on %} · designated {{ district.designated_on|date:"Y" }}{% endif %}. Click a building to see its history or apply for work.</p>
+  </div>
+</div>
+{% include "includes/map.html" with map_mode="browse" map_class="tall" %}
+<div class="card flush section" style="margin-top:1.5rem">
+  <form class="inline-form" method="get" style="padding:1rem 1.1rem;border-bottom:1px solid var(--line)">
+    <div class="field"><label for="q">Address, parcel or style</label><input id="q" type="search" name="q" value="{{ q }}" placeholder="e.g. Mill Street"></div>
+    <div class="field" style="max-width:240px"><label for="status">Status</label>
+      <select id="status" name="status"><option value="">All buildings</option>{% for value, label in statuses %}<option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    </div>
+    <button class="btn btn-secondary" type="submit">Filter</button>
+  </form>
+  <table class="table">
+    <thead><tr><th>Address</th><th>Status</th><th>Style</th><th>Built</th><th></th></tr></thead>
+    <tbody>
+    {% for p in properties %}
+      <tr>
+        <td><a class="row-link" href="{{ p.get_absolute_url }}">{{ p.address }}</a>{% if p.parcel_id %}<div class="small muted">Parcel {{ p.parcel_id }}</div>{% endif %}</td>
+        <td><span class="badge {{ p.status_class }}">{{ p.get_status_display }}</span></td>
+        <td class="small">{{ p.architectural_style|default:"—" }}</td>
+        <td class="small">{{ p.construction_date|default:"—" }}</td>
+        <td class="small"><a href="{% url 'applications:apply' %}?property={{ p.slug }}">Apply</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5" class="empty">No buildings match.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

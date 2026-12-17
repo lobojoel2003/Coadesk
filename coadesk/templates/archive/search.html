@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Decision archive{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Precedent</div>
+    <h1>Decision archive</h1>
+    <p class="lede">Every decision the commission has made, searchable. Consistency is fairness: see how similar work was treated before.</p>
+  </div>
+  <div class="actions"><a class="btn btn-secondary btn-sm" href="{% url 'archive:export_csv' %}?{{ querystring }}">Download CSV</a><a class="btn btn-secondary btn-sm" href="{% url 'archive:export_json' %}?{{ querystring }}">JSON</a></div>
+</div>
+<div class="split" style="grid-template-columns:minmax(0,1fr) 280px">
+  <div>
+    <form method="get" class="card" style="margin-bottom:1.25rem">
+      <div class="searchbar">{{ form.q }}<button class="btn" type="submit">Search</button></div>
+      <div class="field-row-3" style="margin-top:0.9rem">
+        <div class="field" style="margin:0"><label for="id_work_type">Work</label>{{ form.work_type }}</div>
+        <div class="field" style="margin:0"><label for="id_outcome">Outcome</label>{{ form.outcome }}</div>
+        <div class="field" style="margin:0"><label for="id_year">Year</label>{{ form.year }}</div>
+      </div>
+    </form>
+    <div class="card">
+      <div class="card-title"><h2>{% if q %}Results for “{{ q }}”{% else %}All decisions{% endif %}</h2><span class="muted small">{{ page.paginator.count }} decision{{ page.paginator.count|pluralize }}</span></div>
+      {% for record in page %}
+      <div class="decision-row">
+        <div class="date">{{ record.decided_on|date:"M j, Y" }}{% if record.certificate_number %}<div class="mono">{{ record.certificate_number }}</div>{% endif %}</div>
+        <div>
+          <a class="addr" href="{{ record.get_absolute_url }}">{{ record.address }}</a>
+          <p>{% if record.headline %}{{ record.headline }}{% else %}{{ record.summary|truncatewords:36 }}{% endif %}</p>
+          <div class="reasons">{% for wt in record.work_types.all %}<span>{{ wt.name }}</span>{% endfor %}<span>{{ record.get_review_kind_display }}</span></div>
+        </div>
+        <div><span class="badge {{ record.outcome_class }}">{{ record.get_outcome_display }}</span></div>
+      </div>
+      {% empty %}
+      <p class="empty">No decisions match. Try fewer words or clear a filter.</p>
+      {% endfor %}
+    </div>
+    {% include "includes/pagination.html" %}
+  </div>
+  <aside class="stack sticky">
+    <div class="card">
+      <h3>{{ total }} decisions on record</h3>
+      {% for label, count in outcome_counts %}{% if count %}<div class="facet"><span>{{ label }}</span><strong>{{ count }}</strong></div>{% endif %}{% endfor %}
+    </div>
+    <div class="card tint small">
+      <h3>Open data</h3>
+      <p>The archive is published as CSV and JSON so researchers and neighbouring towns can reuse it. Personal details of applicants are never included.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}

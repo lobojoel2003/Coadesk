@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load coadesk %}
+{% block title %}{{ meeting }}{% endblock %}
+{% block content %}
+<div class="doc-toolbar"><a href="{% url 'meetings:public_list' %}">← All meetings</a><button class="btn btn-secondary" type="button" data-print>Print</button></div>
+<article class="printable">
+  <div class="eyebrow">{{ commission.name }}</div>
+  <h1 style="font-size:1.9rem">{% if meeting.minutes_approved %}Minutes{% else %}Agenda{% endif %}: {{ meeting.starts_at|date:"l, F j, Y" }}</h1>
+  <p class="muted">{{ meeting.starts_at|date:"g:i A" }}{% if meeting.location %} · {{ meeting.location }}{% endif %}</p>
+  {% if meeting.minutes_approved and meeting.minutes %}
+    <div class="report-body">{{ meeting.minutes|reporttext }}</div>
+  {% else %}
+    <h3>Applications for certificates of appropriateness</h3>
+    <ol>
+      {% for item in items %}
+      <li style="margin-bottom:0.8rem"><strong>{{ item.application.property.address }}</strong> ({{ item.application.number }}). {{ item.application.project_summary }}{% if item.is_decided %} <span class="badge {% if item.outcome == 'denied' %}denied{% elif item.outcome == 'continued' %}neutral{% else %}approved{% endif %}">{{ item.get_outcome_display }}</span>{% endif %}</li>
+      {% empty %}<li class="empty">No applications on the agenda.</li>{% endfor %}
+    </ol>
+    <p class="small muted">Applicants or their representatives should attend. Members of the public may comment on each application.</p>
+  {% endif %}
+</article>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Meetings{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Public meetings</div><h1>Agendas and minutes</h1><p class="muted">{{ commission.meeting_schedule }}</p></div></div>
+<div class="split-even">
+  <div class="card">
+    <h2>Upcoming meetings</h2>
+    <ul class="list">
+      {% for meeting in upcoming %}
+      <li><a class="title" href="{{ meeting.get_public_url }}">{{ meeting.starts_at|date:"l, F j, Y" }}</a><div class="meta">{{ meeting.starts_at|date:"g:i A" }}{% if meeting.location %} · {{ meeting.location }}{% endif %} · {{ meeting.items.count }} application{{ meeting.items.count|pluralize }}</div></li>
+      {% empty %}<li class="empty">No meetings are scheduled.</li>{% endfor %}
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Past meetings</h2>
+    <ul class="list">
+      {% for meeting in past %}
+      <li><a class="title" href="{{ meeting.get_public_url }}">{{ meeting.starts_at|date:"F j, Y" }}</a><div class="meta">{% if meeting.minutes_approved %}Minutes available{% else %}Minutes not yet approved{% endif %}</div></li>
+      {% empty %}<li class="empty">No past meetings.</li>{% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

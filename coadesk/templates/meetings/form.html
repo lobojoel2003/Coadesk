@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{% if meeting %}Edit meeting{% else %}Schedule a meeting{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Meetings</div><h1>{% if meeting %}Edit {{ meeting }}{% else %}Schedule a meeting{% endif %}</h1></div></div>
+<form method="post" class="card" style="max-width:760px">{% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="field-row">{% include "includes/field.html" with field=form.starts_at %}{% include "includes/field.html" with field=form.status %}</div>
+  {% include "includes/field.html" with field=form.location %}
+  <div class="field-row">{% include "includes/field.html" with field=form.members_present %}{% include "includes/field.html" with field=form.members_absent %}</div>
+  {% include "includes/field.html" with field=form.notes %}
+  <div class="actions"><button class="btn" type="submit">Save meeting</button><a class="btn btn-ghost" href="{% if meeting %}{{ meeting.get_absolute_url }}{% else %}{% url 'meetings:list' %}{% endif %}">Cancel</a></div>
+</form>
+{% endblock %}

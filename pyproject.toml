@@ -1,0 +1,100 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "coadesk"
+dynamic = ["version"]
+description = "Design review for small-town historic preservation commissions: applications, guideline matching, staff reports and certificates of appropriateness."
+readme = "README.md"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+authors = [{ name = "Joel Stain Lobo" }]
+keywords = [
+  "historic-preservation",
+  "design-review",
+  "certificate-of-appropriateness",
+  "local-government",
+  "django",
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Web Environment",
+  "Framework :: Django",
+  "Framework :: Django :: 5.2",
+  "Intended Audience :: Other Audience",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Office/Business",
+]
+dependencies = [
+  "Django>=5.2,<5.3",
+  "psycopg[binary]>=3.2",
+  "dj-database-url>=2.2",
+  "whitenoise>=6.7",
+  "gunicorn>=23",
+  "pillow>=11",
+  "segno>=1.6",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8",
+  "pytest-django>=4.9",
+  "pytest-cov>=5",
+  "ruff>=0.8",
+  "build>=1.2",
+]
+
+[project.urls]
+Homepage = "https://github.com/lobojoel2003/Coadesk"
+Documentation = "https://github.com/lobojoel2003/Coadesk/tree/main/docs"
+Issues = "https://github.com/lobojoel2003/Coadesk/issues"
+Changelog = "https://github.com/lobojoel2003/Coadesk/blob/main/CHANGELOG.md"
+
+[project.scripts]
+coadesk = "coadesk.__main__:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "coadesk.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["coadesk*"]
+
+[tool.setuptools.package-data]
+coadesk = ["BUILD.json", "templates/**/*", "static/**/*"]
+"coadesk.core" = ["demo/figures/*.png", "demo/facades/*.png"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "coadesk.config.settings"
+python_files = ["test_*.py"]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = ["postgres: needs PostgreSQL full-text search"]
+filterwarnings = [
+  "error::RuntimeWarning",
+  "ignore:No directory at:UserWarning",
+]
+
+[tool.coverage.run]
+source = ["coadesk"]
+omit = ["coadesk/*/migrations/*", "coadesk/config/asgi.py", "coadesk/config/wsgi.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["coadesk/*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "SIM", "C4", "RUF"]
+ignore = ["RUF001", "RUF012", "DJ001", "C408", "E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["coadesk"]

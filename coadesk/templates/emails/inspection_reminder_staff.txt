@@ -1,0 +1,11 @@
+{% autoescape off %}A follow-up inspection is due on {{ inspection.due_on|date:"l, F j, Y" }}.
+
+{{ application.property.address }}
+Certificate {{ decision.certificate_number }}, {{ decision.get_outcome_display|lower }} on {{ decision.decided_on|date:"F j, Y" }}
+{% for item in application.items.all %}- {{ item.label|capfirst }}
+{% endfor %}{% if decision.conditions_list %}
+Conditions to check:
+{% for c in decision.conditions_list %}{{ forloop.counter }}. {{ c }}
+{% endfor %}{% endif %}
+Record the result: {{ staff_url }}
+{% endautoescape %}

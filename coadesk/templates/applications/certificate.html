@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{% if decision.certificate_number %}{{ decision.certificate_number }}{% else %}Decision {{ application.number }}{% endif %}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="doc-toolbar">
+  <a href="{% if is_commission_member %}{{ application.get_absolute_url }}{% else %}{% url 'applications:track' application.token %}{% endif %}">← Back to the application</a>
+  <button class="btn" type="button" data-print>Print or save as PDF</button>
+</div>
+<article class="certificate {% if not decision.is_approval %}denied{% endif %}">
+  {% if decision.is_approval %}<div class="seal">Approved<br>{{ decision.decided_on|date:"Y" }}</div>{% endif %}
+  <header class="cert-head">
+    <div class="muni">{{ commission.municipality|default:commission.name }}</div>
+    <h1>{% if decision.is_approval %}Certificate of Appropriateness{% elif decision.outcome == "not_required" %}Notice: No Certificate Required{% else %}Notice of Decision{% endif %}</h1>
+    <div class="commission">{{ commission.name }}</div>
+  </header>
+  <div class="cert-number">
+    <div><span>Certificate</span> {{ decision.certificate_number|default:"—" }}</div>
+    <div><span>Application</span> {{ application.number }}</div>
+    <div><span>{{ decision.get_kind_display }}</span> {{ decision.decided_on|date:"F j, Y" }}</div>
+  </div>
+
+  <p>
+    {% if decision.is_approval %}
+      The {{ commission.name }}{% if commission.ordinance_citation %}, acting under {{ commission.ordinance_citation }},{% endif %}
+      certifies that the work described below at <strong>{{ application.property.address }}</strong> is appropriate to the historic district and is <strong>{{ decision.get_outcome_display|lower }}</strong>.
+    {% elif decision.outcome == "not_required" %}
+      The work described below at <strong>{{ application.property.address }}</strong> does not require a certificate of appropriateness.
+    {% else %}
+      The {{ commission.name }} has <strong>denied</strong> the application for the work described below at <strong>{{ application.property.address }}</strong>.
+    {% endif %}
+  </p>
+
+  <h2>Work {% if decision.is_approval %}approved{% else %}proposed{% endif %}</h2>
+  <ul>{% for item in application.items.all %}<li><strong>{{ item.label|capfirst }}.</strong> {{ item.description }}</li>{% endfor %}</ul>
+
+  {% if decision.conditions_list %}
+  <h2>Conditions</h2>
+  <ol>{% for c in decision.conditions_list %}<li>{{ c }}</li>{% endfor %}</ol>
+  {% endif %}
+
+  {% if decision.findings %}
+  <h2>Findings</h2>
+  <p>{{ decision.findings|linebreaksbr }}</p>
+  {% endif %}
+
+  {% if citations %}
+  <h2>Guidelines applied</h2>
+  <p>{% for c in citations %}§ {{ c.section.number }} {{ c.section.title }}{% if not forloop.last %}; {% endif %}{% endfor %}.</p>
+  {% endif %}
+
+  {% if decision.kind == "commission" %}
+  <p class="small">Decided at the meeting of {{ decision.decided_on|date:"F j, Y" }}{% if decision.moved_by %} on a motion by {{ decision.moved_by }}{% endif %}{% if decision.seconded_by %}, seconded by {{ decision.seconded_by }}{% endif %}. Vote {{ decision.vote_summary }}.</p>
+  {% endif %}
+
+  {% if decision.is_approval %}
+  <h2>Validity and inspection</h2>
+  <p>This certificate is valid until <strong>{{ decision.expires_on|date:"F j, Y" }}</strong>. Work not begun by then needs a new certificate.
+  {% if inspection %}Staff will inspect the completed work on or about <strong>{{ inspection.due_on|date:"F j, Y" }}</strong> to confirm it matches this approval.{% endif %}
+  This certificate does not replace a building permit.</p>
+  {% endif %}
+
+  <div class="cert-foot">
+    <div>
+      <div style="height:2.5rem"></div>
+      <div class="signature">{% if decision.kind == "commission" %}{{ commission.chair_name|default:"Chair" }}, Chair{% else %}{{ commission.staff_name|default:"Authorized staff" }}{% if commission.staff_title %}, {{ commission.staff_title }}{% endif %}{% endif %}</div>
+    </div>
+    {% if qr_svg %}<div class="qr">{{ qr_svg }}Verify at<br>{{ verify_url }}</div>{% endif %}
+  </div>
+  {% if commission.appeal_notice %}<p class="fine">{{ commission.appeal_notice }}</p>{% endif %}
+</article>
+{% endblock %}

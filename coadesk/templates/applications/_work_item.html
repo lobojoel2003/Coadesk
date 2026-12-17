@@ -1,0 +1,21 @@
+<div class="work-item" data-item>
+  <div class="item-head">
+    <h3 data-item-title>Part {{ index|default:"1" }} of the work</h3>
+    <button class="btn btn-ghost btn-sm" type="button" data-remove-item hidden>Remove</button>
+  </div>
+  {{ item.non_field_errors }}
+  <div class="field-row-3">
+    {% include "includes/field.html" with field=item.work_type %}
+    {% include "includes/field.html" with field=item.action %}
+    {% include "includes/field.html" with field=item.elevation %}
+  </div>
+  <div class="field-row">
+    {% include "includes/field.html" with field=item.existing_material %}
+    {% include "includes/field.html" with field=item.proposed_material %}
+  </div>
+  <div class="checks">
+    <label class="check" for="{{ item.in_kind.id_for_label }}">{{ item.in_kind }} <span>{{ item.in_kind.label }}</span></label>
+    <label class="check" for="{{ item.visible_from_street.id_for_label }}">{{ item.visible_from_street }} <span>{{ item.visible_from_street.label }}</span></label>
+  </div>
+  {% include "includes/field.html" with field=item.description %}
+</div>

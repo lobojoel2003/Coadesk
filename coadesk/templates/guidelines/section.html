@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ section.number }} {{ section.title }}{% endblock %}
+{% block description %}{{ section.intent|truncatewords:30 }}{% endblock %}
+{% block content %}
+<nav class="small muted" style="margin-bottom:1rem"><a href="{% url 'guidelines:index' %}">Guidelines</a> / <a href="{% url 'guidelines:index' %}#chapter-{{ section.chapter.number }}">{{ section.chapter.number }}. {{ section.chapter.title }}</a></nav>
+<div class="split">
+  <article>
+    <div class="eyebrow">Section {{ section.number }}</div>
+    <h1>{{ section.title }}</h1>
+    {% if section.intent %}<p class="lede">{{ section.intent }}</p>{% endif %}
+    <h2 style="margin-top:2rem">Standards</h2>
+    <ol class="standards">
+      {% for standard in section.standards %}<li data-num="{{ section.number }}.{{ forloop.counter }}">{{ standard }}</li>{% endfor %}
+    </ol>
+    {% if section.figures.all %}
+    <h2>Illustrations</h2>
+    <div class="figures">
+      {% for fig in section.figures.all %}
+      <figure class="figure">
+        <img src="{{ fig.image.url }}" alt="{{ fig.caption }}" loading="lazy">
+        <figcaption>
+          {% if fig.kind != "illustration" %}<div class="tag {{ fig.kind }}">{% if fig.kind == "appropriate" %}✓{% else %}✕{% endif %} {{ fig.get_kind_display }}</div>{% endif %}
+          {{ fig.caption }}
+        </figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div class="actions" style="margin-top:2rem;justify-content:space-between">
+      {% if previous %}<a class="btn btn-secondary" href="{{ previous.get_absolute_url }}">← {{ previous.number }} {{ previous.title }}</a>{% else %}<span></span>{% endif %}
+      {% if next %}<a class="btn btn-secondary" href="{{ next.get_absolute_url }}">{{ next.number }} {{ next.title }} →</a>{% endif %}
+    </div>
+  </article>
+  <aside class="stack sticky">
+    <div class="card">
+      <h3>Applies to</h3>
+      <div class="chips">{% for wt in section.work_types.all %}<a class="chip" href="{% url 'guidelines:index' %}?work_type={{ wt.slug }}">{{ wt.name }}</a>{% empty %}<span class="muted">All work</span>{% endfor %}</div>
+      {% if section.discouraged_list %}
+      <h3 style="margin-top:1.2rem">Discouraged</h3>
+      <div class="chips">{% for term in section.discouraged_list %}<span class="badge bad">{{ term }}</span>{% endfor %}</div>
+      {% endif %}
+      {% if section.standard_condition %}
+      <h3 style="margin-top:1.2rem">Usual condition of approval</h3>
+      <p class="small">{{ section.standard_condition }}</p>
+      {% endif %}
+    </div>
+    {% if related_records %}
+    <div class="card">
+      <h3>Decisions that cited this section</h3>
+      <ul class="list small">
+        {% for citation in related_records %}
+        {% with app=citation.application %}
+        <li><strong>{{ app.property.address }}</strong><div class="meta">{{ app.decision.decided_on|date:"M j, Y" }} · {{ app.decision.get_outcome_display }}</div></li>
+        {% endwith %}
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+    <a class="btn btn-block" href="{% url 'applications:apply' %}">Start an application</a>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load coadesk %}
+{% block title %}{{ meeting }}{% endblock %}
+{% block content %}
+<nav class="small muted" style="margin-bottom:0.8rem"><a href="{% url 'meetings:list' %}">Meetings</a> / {{ meeting.starts_at|date:"F j, Y" }}</nav>
+<div class="app-head">
+  <div>
+    <div class="number">{{ meeting.get_status_display }}</div>
+    <h1>{{ meeting.starts_at|date:"l, F j, Y" }}</h1>
+    <p class="muted" style="margin:0">{{ meeting.starts_at|date:"g:i A" }}{% if meeting.location %} · {{ meeting.location }}{% endif %}</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-secondary" href="{{ meeting.get_public_url }}">Public agenda</a>
+    {% if is_staff_member %}<a class="btn btn-secondary" href="{% url 'meetings:edit' meeting.pk %}">Edit details</a>{% endif %}
+  </div>
+</div>
+<div class="split">
+  <div class="stack">
+    {% for item in items %}
+    {% with app=item.application %}
+    <div class="card" id="item-{{ item.pk }}">
+      <div class="card-title">
+        <div>
+          <div class="eyebrow" style="margin-bottom:0.2rem">Item {{ forloop.counter }} · {{ app.number }}</div>
+          <h2 style="margin:0.2rem 0"><a href="{{ app.get_absolute_url }}" style="color:inherit;text-decoration:none">{{ app.property.address }}</a></h2>
+          <div class="small">{{ app.work_label }} · {{ app.applicant_name }}</div>
+        </div>
+        <span class="badge {% if item.outcome == 'approved' or item.outcome == 'approved_with_conditions' %}approved{% elif item.outcome == 'denied' %}denied{% elif item.outcome == 'pending' %}open{% else %}neutral{% endif %}">{{ item.get_outcome_display }}</span>
+      </div>
+      {% if app.report %}<p class="small"><strong>Staff recommendation:</strong> {{ app.report.get_recommendation_display }}{% if app.report.conditions_list %} with {{ app.report.conditions_list|length }} condition{{ app.report.conditions_list|length|pluralize }}{% endif %}. <a href="{% url 'applications:report_print' app.number %}">Read the report</a></p>{% endif %}
+      {% if item.is_decided and item.outcome != "continued" %}
+        {% if item.motion %}<p class="small"><strong>Motion</strong>{% if item.moved_by %} ({{ item.moved_by }}{% if item.seconded_by %} / {{ item.seconded_by }}{% endif %}){% endif %}: {{ item.motion }} · Vote {{ item.votes_for }}–{{ item.votes_against }}{% if item.abstentions %}, {{ item.abstentions }} abstaining{% endif %}</p>{% endif %}
+        {% if app.decision.certificate_number %}<a class="btn btn-secondary btn-sm" href="{% url 'applications:certificate' app.number %}">Certificate {{ app.decision.certificate_number }}</a>{% endif %}
+      {% elif is_staff_member %}
+        <details class="panel" {% if forloop.first %}open{% endif %}>
+          <summary>Record the motion and vote</summary>
+          <div>
+            <form method="post" action="{% url 'meetings:record_outcome' meeting.pk item.pk %}">{% csrf_token %}
+              {% with f=item.outcome_form %}
+              <div class="field-row">{% include "includes/field.html" with field=f.outcome %}{% include "includes/field.html" with field=f.motion %}</div>
+              <div class="field-row">{% include "includes/field.html" with field=f.moved_by %}{% include "includes/field.html" with field=f.seconded_by %}</div>
+              <div class="field-row-3">{% include "includes/field.html" with field=f.votes_for %}{% include "includes/field.html" with field=f.votes_against %}{% include "includes/field.html" with field=f.abstentions %}</div>
+              {% include "includes/field.html" with field=f.conditions %}
+              {% include "includes/field.html" with field=f.discussion %}
+              {% endwith %}
+              <div class="actions"><button class="btn" type="submit">Record outcome</button></div>
+            </form>
+            <form method="post" action="{% url 'meetings:remove_item' meeting.pk item.pk %}" style="margin-top:0.6rem" data-confirm="Take this application off the agenda?">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">Remove from agenda</button></form>
+          </div>
+        </details>
+      {% endif %}
+    </div>
+    {% endwith %}
+    {% empty %}
+    <div class="card"><p class="empty">No applications on the agenda yet. Open a full-review application and choose “Place on the agenda”.</p></div>
+    {% endfor %}
+
+    <div class="card" id="minutes">
+      <div class="card-title"><h2>Minutes</h2>
+        {% if is_staff_member %}<form method="post" action="{% url 'meetings:draft_minutes' meeting.pk %}" {% if meeting.minutes %}data-confirm="Replace the current minutes with a fresh draft?"{% endif %}>{% csrf_token %}<button class="btn btn-secondary btn-sm" type="submit">{% if meeting.minutes %}Redraft{% else %}Draft minutes{% endif %} from the record</button></form>{% endif %}
+      </div>
+      {% if meeting.minutes %}
+        {% if is_staff_member %}
+        <form method="post" action="{% url 'meetings:save_minutes' meeting.pk %}">{% csrf_token %}
+          {% include "includes/field.html" with field=minutes_form.minutes %}
+          {% include "includes/field.html" with field=minutes_form.minutes_approved %}
+          <button class="btn" type="submit">Save minutes</button>
+        </form>
+        {% else %}
+        <div class="report-body">{{ meeting.minutes|reporttext }}</div>
+        {% endif %}
+      {% else %}
+        <p class="empty">After the votes are recorded, draft the minutes in one click and edit them here.</p>
+      {% endif %}
+    </div>
+  </div>
+  <aside class="stack sticky">
+    <div class="card">
+      <h3>Members</h3>
+      <dl class="kv small"><dt>Present</dt><dd>{{ meeting.present_list|join:", "|default:"—" }}</dd><dt>Absent</dt><dd>{{ meeting.absent_list|join:", "|default:"—" }}</dd></dl>
+    </div>
+    {% if meeting.notes %}<div class="card tint small"><h3>Other business</h3>{{ meeting.notes|linebreaks }}</div>{% endif %}
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Verify a certificate{% endblock %}
+{% block content %}
+<div class="auth" style="max-width:640px">
+  <div class="eyebrow">Public record</div>
+  <h1>Verify a certificate</h1>
+  <p class="muted">Check that a certificate of appropriateness posted on a building is genuine and still valid.</p>
+  <form class="searchbar" method="get" action="{% url 'applications:verify_lookup' %}" style="margin:1.25rem 0">
+    <label class="sr-only" for="n">Certificate number</label>
+    <input id="n" type="text" name="n" value="{{ number }}" placeholder="COA-2026-001" autocomplete="off">
+    <button class="btn" type="submit">Verify</button>
+  </form>
+  {% if number %}
+    {% if decision %}
+      <div class="callout {% if decision.is_expired %}warn{% else %}good{% endif %}">
+        <h3>{% if decision.is_expired %}Expired certificate{% else %}Valid certificate{% endif %}: {{ decision.certificate_number }}</h3>
+        <dl class="kv">
+          <dt>Property</dt><dd>{{ decision.application.property.address }}</dd>
+          <dt>Decision</dt><dd>{{ decision.get_outcome_display }}, {{ decision.decided_on|date:"F j, Y" }} ({{ decision.get_kind_display|lower }})</dd>
+          <dt>Valid until</dt><dd>{{ decision.expires_on|date:"F j, Y" }}</dd>
+          <dt>Work</dt><dd>{% for item in decision.application.items.all %}{{ item.label|capfirst }}{% if not forloop.last %}; {% endif %}{% endfor %}</dd>
+        </dl>
+        {% if decision.conditions_list %}<p style="margin-top:0.8rem"><strong>{{ decision.conditions_list|length }} condition{{ decision.conditions_list|length|pluralize }} apply.</strong></p>{% endif %}
+      </div>
+    {% else %}
+      <div class="callout bad"><h3>No certificate found</h3><p>There is no certificate numbered “{{ number }}”. Check the number, or contact the commission{% if commission.email %} at <a href="mailto:{{ commission.email }}">{{ commission.email }}</a>{% endif %}.</p></div>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

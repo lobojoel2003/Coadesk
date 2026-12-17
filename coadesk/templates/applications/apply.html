@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Apply for a certificate of appropriateness{% endblock %}
+{% block head %}{% include "includes/map_assets.html" %}<script src="{% static 'coadesk/js/apply.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Certificate of appropriateness</div>
+    <h1>Apply for work on a historic building</h1>
+    <p class="lede">Tell us what you want to do. As you describe it, the guidelines that apply and the likely review path appear alongside the form, before you submit anything.</p>
+  </div>
+</div>
+
+<form method="post" enctype="multipart/form-data" data-apply-form data-preview-url="{% url 'applications:preview' %}" novalidate>
+  {% csrf_token %}
+  {% if form.errors or formset.total_error_count or photo_form.errors %}
+    <div class="form-errors">Please check the highlighted fields below.{{ formset.non_form_errors }}</div>
+  {% endif %}
+  <div class="split">
+    <div>
+      <section class="form-section">
+        <header><span class="n">1</span><div><h2>Which building?</h2><p>Click it on the map, or choose the address from the list.</p></div></header>
+        {% include "includes/map.html" with map_mode="select" map_selected=selected_property.pk %}
+        <div class="field" style="margin-top:1rem">
+          <label for="{{ form.property.id_for_label }}">Address</label>
+          {{ form.property }}{{ form.property.errors }}
+        </div>
+        <div class="selected-property" data-selected-property {% if not selected_property %}hidden{% endif %}>
+          <div><div class="small muted">Selected building</div><strong data-address>{{ selected_property.address }}</strong> <span class="small muted" data-status>{{ selected_property.get_status_display }}</span></div>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <header><span class="n">2</span><div><h2>What work?</h2><p>Split the project into parts if it touches different parts of the building.</p></div></header>
+        {% include "includes/field.html" with field=form.project_summary %}
+        {{ formset.management_form }}
+        <div data-items>
+          {% for item in formset %}{% include "applications/_work_item.html" with item=item index=forloop.counter %}{% endfor %}
+        </div>
+        <template id="item-template">{% include "applications/_work_item.html" with item=formset.empty_form index="" %}</template>
+        <button class="btn btn-secondary" type="button" data-add-item style="margin-top:1rem">+ Add another part of the work</button>
+      </section>
+
+      <section class="form-section">
+        <header><span class="n">3</span><div><h2>Photos</h2><p>Show the building today and the area of work. Optional, but it speeds up review.</p></div></header>
+        <label class="dropzone" data-dropzone for="{{ photo_form.photos.id_for_label }}">
+          <strong>Drop photos here</strong> or choose files
+          {{ photo_form.photos }}
+        </label>
+        {{ photo_form.photos.errors }}
+        <div class="thumbs" data-thumbs></div>
+      </section>
+
+      <section class="form-section">
+        <header><span class="n">4</span><div><h2>About you and the schedule</h2><p>We email a private link so you can follow the application.</p></div></header>
+        <div class="field-row">
+          {% include "includes/field.html" with field=form.applicant_name %}
+          {% include "includes/field.html" with field=form.applicant_email %}
+        </div>
+        <div class="field-row">
+          {% include "includes/field.html" with field=form.applicant_phone %}
+          {% include "includes/field.html" with field=form.applicant_role %}
+        </div>
+        {% include "includes/field.html" with field=form.owner_consent %}
+        <div class="field-row-3">
+          {% include "includes/field.html" with field=form.contractor %}
+          {% include "includes/field.html" with field=form.estimated_start %}
+          {% include "includes/field.html" with field=form.expected_completion %}
+        </div>
+        <div class="actions" style="margin-top:0.5rem">
+          <button class="btn btn-lg" type="submit">Submit application</button>
+          <span class="small muted">There is no fee to apply online.</span>
+        </div>
+      </section>
+    </div>
+
+    <aside class="sticky">
+      <div class="guidance">
+        <header><h2>What the guidelines say</h2><span class="badge plain">Live</span></header>
+        <div class="body" data-guidance aria-live="polite">
+          <div class="placeholder">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M10 30 32 13l22 17M16 27v24h32V27"/><path d="M25 51V38h14v13"/></svg>
+            Choose a building and the kind of work to see the matching guidelines and review path.
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</form>
+{% endblock %}

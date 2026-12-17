@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% load coadesk humanize %}
+{% block title %}{{ application.number }} · {{ application.property.address }}{% endblock %}
+{% block content %}
+<nav class="small muted" style="margin-bottom:0.8rem"><a href="{% url 'applications:list' %}">Applications</a> / {{ application.number }}</nav>
+<div class="app-head">
+  <div>
+    <div class="number">Application {{ application.number }} · received {{ application.submitted_at|date:"F j, Y" }} · {{ application.get_source_display|lower }}</div>
+    <h1>{{ application.property.address }}</h1>
+    <div class="badges">
+      <span class="badge {{ application.status_class }}">{{ application.get_status_display }}</span>
+      {% track_badge application.review_track %}
+      <span class="badge {{ application.property.status_class }}">{{ application.property.get_status_display }}</span>
+      {% if application.assigned_to %}<span class="badge plain">Assigned to {{ application.assigned_to.get_full_name|default:application.assigned_to.username }}</span>{% endif %}
+    </div>
+  </div>
+  <div class="actions">
+    {% if decision %}<a class="btn" href="{% url 'applications:certificate' application.number %}">{% if decision.certificate_number %}Certificate {{ decision.certificate_number }}{% else %}Decision notice{% endif %}</a>{% endif %}
+    <a class="btn btn-secondary" href="{% url 'applications:report_print' application.number %}">Print staff report</a>
+    {% if is_staff_member and application.status == "submitted" %}
+      <form method="post" action="{% url 'applications:start_review' application.number %}">{% csrf_token %}<button class="btn btn-secondary" type="submit">Start review</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="split">
+  <div class="stack">
+    <div class="card" id="triage">
+      <div class="card-title"><h2>Review path</h2>{% if application.track_overridden %}<span class="badge warn">Set by staff</span>{% endif %}</div>
+      <div class="verdict {{ application.review_track }}">
+        <h3>{% track_badge application.review_track %}</h3>
+        {% if application.track_overridden %}<p><strong>Staff override:</strong> {{ application.track_override_reason }}</p>{% endif %}
+        <ul>{% for entry in application.track_reasons %}{% for reason in entry.reasons %}<li>{{ reason }}</li>{% endfor %}{% endfor %}</ul>
+      </div>
+      {% if is_staff_member and application.is_open %}
+      <details class="panel">
+        <summary>Change the review track</summary>
+        <div>
+          <form method="post" action="{% url 'applications:override_track' application.number %}">{% csrf_token %}
+            <div class="field-row">{% include "includes/field.html" with field=override_form.review_track %}{% include "includes/field.html" with field=override_form.reason %}</div>
+            <div class="actions"><button class="btn btn-secondary btn-sm" type="submit">Set track</button></div>
+          </form>
+          {% if application.track_overridden %}
+          <form method="post" action="{% url 'applications:clear_override' application.number %}" style="margin-top:0.6rem">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">Restore the automatic track</button></form>
+          {% endif %}
+        </div>
+      </details>
+      {% endif %}
+    </div>
+
+    <div class="card" id="work">
+      <h2>Proposed work</h2>
+      <p>{{ application.project_summary }}</p>
+      <ul class="work-list">
+        {% for item in application.items.all %}
+        <li>
+          <div class="what">{{ item.label|capfirst }}</div>
+          <div class="facts">
+            <span class="badge plain">{{ item.work_type.name }}</span>
+            {% if item.existing_material %}<span class="badge plain">Existing: {{ item.existing_material }}</span>{% endif %}
+            {% if item.proposed_material %}<span class="badge plain">Proposed: {{ item.proposed_material }}</span>{% endif %}
+            {% if item.in_kind %}<span class="badge ok">In kind</span>{% endif %}
+            <span class="badge {% if item.visible_from_street %}warn{% else %}muted{% endif %}">{% if item.visible_from_street %}Visible from street{% else %}Not visible from street{% endif %}</span>
+          </div>
+          <div class="small">{{ item.description }}</div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if application.photos.all %}
+      <h3 style="margin-top:1.2rem">Photos</h3>
+      <div class="photos">{% for photo in application.photos.all %}<a href="{{ photo.image.url }}" target="_blank"><img src="{{ photo.image.url }}" alt="{{ photo.caption|default:'Application photo' }}" loading="lazy">{% if photo.caption %}<figcaption>{{ photo.caption }}</figcaption>{% endif %}</a>{% endfor %}</div>
+      {% endif %}
+    </div>
+
+    <div class="card" id="guidelines">
+      <div class="card-title">
+        <h2>Guidelines cited</h2>
+        {% if is_staff_member %}<form method="post" action="{% url 'applications:refresh' application.number %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">↻ Re-match{% if llm_enabled %} with local model{% endif %}</button></form>{% endif %}
+      </div>
+      {% for citation in citations %}
+      <div class="citation">
+        <header>
+          <div>
+            <h4><a href="{{ citation.section.get_absolute_url }}" target="_blank">§ {{ citation.section.number }} {{ citation.section.title }}</a></h4>
+            <div class="reasons">
+              <span>{{ citation.get_source_display }}</span>
+              {% for reason in citation.reasons %}<span class="{% if reason|slice:':11' == 'Discourages' %}warn{% elif reason|slice:':9' == 'Suggested' %}ai{% endif %}">{{ reason }}</span>{% endfor %}
+            </div>
+          </div>
+          <span class="badge {{ citation.finding|finding_class }}">{% if citation.finding %}{{ citation.get_finding_display }}{% else %}Not assessed{% endif %}</span>
+        </header>
+        {% with quote=citation.section.standards|first %}{% if quote %}<blockquote>{{ quote }}</blockquote>{% endif %}{% endwith %}
+        {% if citation.note %}<p class="small" style="margin:0">{{ citation.note }}</p>{% endif %}
+        {% if is_staff_member and application.is_open %}
+        <form method="post" action="{% url 'applications:update_citation' application.number citation.pk %}">{% csrf_token %}
+          <select name="finding" aria-label="Finding">{% for value, label in finding_choices %}<option value="{{ value }}" {% if value == citation.finding %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+          <textarea name="note" rows="1" aria-label="Note">{{ citation.note }}</textarea>
+          <div class="actions"><button class="btn btn-secondary btn-sm" type="submit">Save</button>
+            <button class="btn btn-ghost btn-sm" type="submit" formaction="{% url 'applications:remove_citation' application.number citation.pk %}" data-confirm="Remove this citation?">Remove</button></div>
+        </form>
+        {% endif %}
+      </div>
+      {% empty %}
+      <p class="empty">No guideline sections matched. Add the governing sections below.</p>
+      {% endfor %}
+      {% if is_staff_member and application.is_open %}
+      <details class="panel" style="margin-top:1rem">
+        <summary>Cite another section</summary>
+        <div><form method="post" action="{% url 'applications:add_citation' application.number %}">{% csrf_token %}
+          {% include "includes/field.html" with field=citation_form.section %}{% include "includes/field.html" with field=citation_form.note %}
+          <button class="btn btn-secondary btn-sm" type="submit">Add citation</button></form></div>
+      </details>
+      {% endif %}
+    </div>
+
+    <div class="card" id="report">
+      <div class="card-title">
+        <h2>Staff report</h2>
+        {% if report %}<span class="small muted">{% if report.is_edited %}Edited {{ report.updated_at|naturaltime }}{% if report.updated_by %} by {{ report.updated_by.get_full_name|default:report.updated_by.username }}{% endif %}{% else %}Drafted automatically {{ report.generated_at|naturaltime }}{% endif %}</span>{% endif %}
+      </div>
+      {% if report %}
+        <div class="callout tint" style="margin-bottom:1rem"><strong>Recommendation:</strong> {{ report.get_recommendation_display }}</div>
+        <div class="report-body">{{ report.body|reporttext }}</div>
+        {% if is_staff_member %}
+        <div class="actions" style="margin-top:1.2rem">
+          <a class="btn btn-secondary btn-sm" href="{% url 'applications:edit_report' application.number %}">Edit report</a>
+          <form method="post" action="{% url 'applications:regenerate_report' application.number %}" {% if report.is_edited %}data-confirm="Redraft the report? Your edits will be replaced."{% endif %}>{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">Redraft from citations</button></form>
+        </div>
+        {% endif %}
+      {% else %}
+        <p class="empty">No report yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <aside class="stack sticky">
+    {% if decision %}
+    <div class="card">
+      <h3>Decision</h3>
+      <div class="callout {% if decision.is_approval or decision.outcome == 'not_required' %}good{% else %}bad{% endif %}">
+        <h3>{{ decision.get_outcome_display }}</h3>
+        <p class="small">{{ decision.get_kind_display }}, {{ decision.decided_on|date:"F j, Y" }}{% if decision.vote_summary %} · vote {{ decision.vote_summary }}{% endif %}</p>
+        {% if decision.certificate_number %}<p class="small">Certificate <strong>{{ decision.certificate_number }}</strong> · valid until {{ decision.expires_on|date:"M j, Y" }}</p>{% endif %}
+      </div>
+      {% for inspection in inspections %}
+      <form method="post" action="{% url 'applications:inspection_update' inspection.pk %}" style="margin-top:1rem">{% csrf_token %}
+        <input type="hidden" name="next" value="{{ application.get_absolute_url }}">
+        <h4>Follow-up inspection</h4>
+        <div class="field-row">
+          <div class="field"><label for="ins-status">Status</label><select id="ins-status" name="status">{% for value, label in inspection.Status.choices %}<option value="{{ value }}" {% if value == inspection.status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+          <div class="field"><label for="ins-due">Due</label><input id="ins-due" type="date" name="due_on" value="{{ inspection.due_on|date:'Y-m-d' }}"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="ins-done">Completed</label><input id="ins-done" type="date" name="completed_on" value="{{ inspection.completed_on|date:'Y-m-d' }}"></div>
+          <div class="field"><label for="ins-by">Inspector</label><input id="ins-by" type="text" name="inspector" value="{{ inspection.inspector }}"></div>
+        </div>
+        <div class="field"><label for="ins-notes">Notes</label><textarea id="ins-notes" name="notes" rows="2">{{ inspection.notes }}</textarea></div>
+        {% if is_staff_member %}<button class="btn btn-secondary btn-sm" type="submit">Save inspection</button>{% endif %}
+      </form>
+      {% endfor %}
+    </div>
+    {% elif is_staff_member and application.is_open %}
+      {% if application.review_track != "full" %}
+      <div class="card">
+        <h3>{% if application.review_track == "none" %}Confirm no certificate is needed{% else %}Approve administratively{% endif %}</h3>
+        <p class="small muted">{% if application.review_track == "none" %}Records the decision and notifies the applicant.{% else %}Issues the certificate now, schedules the follow-up inspection and emails the applicant.{% endif %}</p>
+        <form method="post" action="{% url 'applications:approve' application.number %}" data-confirm="Record this decision and notify the applicant?">{% csrf_token %}
+          {% if application.review_track != "none" %}{% include "includes/field.html" with field=approval_form.conditions %}{% endif %}
+          {% include "includes/field.html" with field=approval_form.findings %}
+          <button class="btn btn-sage btn-block" type="submit">{% if application.review_track == "none" %}Confirm: no certificate required{% else %}Approve and issue certificate{% endif %}</button>
+        </form>
+      </div>
+      {% endif %}
+      <div class="card">
+        <h3>Send to the commission</h3>
+        {% if agenda_items %}<ul class="list small">{% for item in agenda_items %}<li><a class="title" href="{{ item.meeting.get_absolute_url }}">{{ item.meeting }}</a><div class="meta">{{ item.get_outcome_display }}</div></li>{% endfor %}</ul>{% endif %}
+        {% if schedule_form.fields.meeting.queryset %}
+        <form method="post" action="{% url 'applications:schedule' application.number %}">{% csrf_token %}
+          {% include "includes/field.html" with field=schedule_form.meeting %}
+          <button class="btn btn-secondary btn-block" type="submit">Place on the agenda</button>
+        </form>
+        {% else %}
+        <p class="small muted">No upcoming meetings. <a href="{% url 'meetings:create' %}">Schedule one</a>.</p>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <div class="card">
+      <h3>Applicant</h3>
+      <dl class="kv small">
+        <dt>Name</dt><dd>{{ application.applicant_name }}</dd>
+        <dt>Role</dt><dd>{{ application.get_applicant_role_display }}</dd>
+        <dt>Email</dt><dd><a href="mailto:{{ application.applicant_email }}">{{ application.applicant_email }}</a></dd>
+        {% if application.applicant_phone %}<dt>Phone</dt><dd>{{ application.applicant_phone }}</dd>{% endif %}
+        {% if application.contractor %}<dt>Contractor</dt><dd>{{ application.contractor }}</dd>{% endif %}
+        {% if application.estimated_start %}<dt>Start</dt><dd>{{ application.estimated_start|date:"M j, Y" }}</dd>{% endif %}
+        {% if application.expected_completion %}<dt>Completion</dt><dd>{{ application.expected_completion|date:"M j, Y" }}</dd>{% endif %}
+      </dl>
+      <p class="small" style="margin:0.8rem 0 0"><a href="{% url 'applications:track' application.token %}">Applicant's tracking page</a> · <a href="{{ application.property.get_absolute_url }}">Property history</a></p>
+    </div>
+
+    <div class="card">
+      <h3>Similar past decisions</h3>
+      <ul class="list small">
+        {% for p in precedents %}
+        <li><a class="title" href="{{ p.record.get_absolute_url }}">{{ p.record.address }}</a> <span class="badge {{ p.record.outcome_class }}">{{ p.record.get_outcome_display }}</span>
+          <div class="meta">{{ p.record.decided_on|date:"M j, Y" }}{% if p.record.certificate_number %} · {{ p.record.certificate_number }}{% endif %} · {{ p.reasons|join:"; " }}</div></li>
+        {% empty %}
+        <li class="empty">No comparable decisions yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    {% if is_staff_member and application.is_open %}
+    <form method="post" action="{% url 'applications:withdraw' application.number %}" data-confirm="Mark this application as withdrawn?">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">Mark as withdrawn</button></form>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load coadesk humanize %}
+{% block title %}Applications{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Staff desk</div><h1>Applications</h1></div>
+  <a class="btn" href="{% url 'applications:apply' %}">Enter a paper application</a>
+</div>
+<div class="card flush">
+  <form class="inline-form" method="get" style="padding:1rem 1.1rem;border-bottom:1px solid var(--line)">
+    <div class="field"><label for="q">Search</label><input id="q" type="search" name="q" value="{{ q }}" placeholder="Number, address, applicant or description"></div>
+    <div class="field" style="max-width:220px"><label for="status">Status</label>
+      <select id="status" name="status">
+        <option value="open" {% if status == "open" %}selected{% endif %}>All open</option>
+        <option value="all" {% if status == "all" %}selected{% endif %}>Everything</option>
+        {% for value, label in statuses %}<option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></div>
+    <div class="field" style="max-width:240px"><label for="track">Review track</label>
+      <select id="track" name="track"><option value="">Any track</option>{% for value, label in tracks %}<option value="{{ value }}" {% if value == track %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <button class="btn btn-secondary" type="submit">Filter</button>
+  </form>
+  <table class="table">
+    <thead><tr><th>Application</th><th>Applicant</th><th>Work</th><th>Track</th><th>Status</th><th class="num">Received</th></tr></thead>
+    <tbody>
+    {% for app in page %}
+      <tr>
+        <td><a class="row-link" href="{{ app.get_absolute_url }}">{{ app.property.address }}</a><div class="small muted">{{ app.number }}</div></td>
+        <td class="small">{{ app.applicant_name }}<div class="muted">{{ app.get_applicant_role_display }}</div></td>
+        <td class="small">{{ app.work_label }}</td>
+        <td>{% track_badge app.review_track %}</td>
+        <td><span class="badge {{ app.status_class }}">{{ app.get_status_display }}</span></td>
+        <td class="num small muted nowrap">{{ app.submitted_at|date:"M j, Y" }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6" class="empty" style="padding:1.2rem">No applications match.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "includes/pagination.html" %}
+{% endblock %}

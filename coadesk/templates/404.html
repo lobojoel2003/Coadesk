@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}We couldn't find that page{% endblock %}
+{% block content %}
+<div class="auth card" style="text-align:center">
+  <div class="eyebrow">Error 404</div>
+  <h1 style="font-size:1.7rem">We couldn't find that page</h1>
+  <p class="muted">The link may be out of date. Try the guidelines or the decision archive.</p>
+  <div class="actions" style="justify-content:center"><a class="btn" href="{% url 'core:home' %}">Home</a><a class="btn btn-secondary" href="{% url 'guidelines:index' %}">Guidelines</a></div>
+</div>
+{% endblock %}

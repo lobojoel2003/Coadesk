@@ -1,0 +1,1 @@
+{% autoescape off %}New application {{ application.number }}: {{ application.property.address }} ({{ application.get_review_track_display }}){% endautoescape %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load coadesk humanize %}
+{% block title %}Staff desk{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Staff desk</div>
+    <h1>Good {% now "A" as ampm %}{% if ampm == "AM" %}morning{% else %}afternoon{% endif %}{% if user.first_name %}, {{ user.first_name }}{% endif %}.</h1>
+    <p class="muted">{{ counts.open }} open application{{ counts.open|pluralize }} · {{ counts.due_30 }} inspection{{ counts.due_30|pluralize }} due in the next 30 days</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-secondary" href="{% url 'meetings:create' %}">Schedule a meeting</a>
+    <a class="btn" href="{% url 'applications:apply' %}">Enter a paper application</a>
+  </div>
+</div>
+
+<div class="grid grid-4">
+  <div class="stat"><a href="{% url 'applications:list' %}?status=submitted"><div class="value">{{ counts.needs_triage }}</div><div class="label">New, not yet reviewed</div></a></div>
+  <div class="stat good"><a href="{% url 'applications:list' %}?track=administrative"><div class="value">{{ counts.admin_ready }}</div><div class="label">Eligible for administrative approval</div></a></div>
+  <div class="stat"><a href="{% url 'applications:list' %}?status=scheduled"><div class="value">{{ counts.scheduled }}</div><div class="label">On an upcoming agenda</div></a></div>
+  <div class="stat {% if counts.overdue %}alert{% endif %}"><a href="{% url 'applications:inspections' %}"><div class="value">{{ counts.overdue }}</div><div class="label">Overdue inspections</div></a></div>
+</div>
+
+<div class="split section" style="margin-top:1.75rem">
+  <div class="stack">
+    <div class="card">
+      <div class="card-title"><h2>Ready for administrative approval</h2><span class="muted small">Staff can approve these without a hearing</span></div>
+      {% include "includes/app_table.html" with apps=admin_ready empty="Nothing waiting. Minor works will appear here." %}
+    </div>
+    <div class="card">
+      <div class="card-title"><h2>Needs a hearing date</h2><span class="muted small">Full review, not yet on an agenda</span></div>
+      {% include "includes/app_table.html" with apps=needs_scheduling empty="Every full-review application is scheduled." %}
+    </div>
+    <div class="card">
+      <div class="card-title"><h2>Recent activity</h2><a href="{% url 'applications:list' %}?status=all">All applications →</a></div>
+      {% include "includes/app_table.html" with apps=recent_activity empty="No applications yet." %}
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <div class="card-title"><h3>Upcoming meetings</h3><a href="{% url 'meetings:list' %}">All →</a></div>
+      <ul class="list">
+        {% for meeting in upcoming_meetings %}
+        <li>
+          <a class="title" href="{{ meeting.get_absolute_url }}">{{ meeting.starts_at|date:"l, F j" }}</a>
+          <div class="meta">{{ meeting.starts_at|date:"g:i A" }} · {{ meeting.n_items }} item{{ meeting.n_items|pluralize }} on the agenda</div>
+        </li>
+        {% empty %}
+        <li class="empty">No meetings scheduled. <a href="{% url 'meetings:create' %}">Add one</a>.</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title"><h3>Inspections due</h3><a href="{% url 'applications:inspections' %}">All →</a></div>
+      <ul class="list">
+        {% for inspection in due_soon %}
+        <li>
+          <a class="title" href="{{ inspection.decision.application.get_absolute_url }}">{{ inspection.decision.application.property.address }}</a>
+          <div class="meta">
+            {{ inspection.decision.certificate_number }} ·
+            {% if inspection.is_overdue %}<span class="badge bad">Overdue {{ inspection.due_on|naturalday }}</span>{% else %}due {{ inspection.due_on|naturalday:"M j" }}{% endif %}
+          </div>
+        </li>
+        {% empty %}
+        <li class="empty">No inspections due in the next 30 days.</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="card tint">
+      <h3>{{ year }} at a glance</h3>
+      <dl class="kv">
+        <dt>Approved</dt><dd>{{ counts.approved_ytd }}</dd>
+        <dt>Denied</dt><dd>{{ counts.denied_ytd }}</dd>
+        <dt>Median days, staff approval</dt><dd>{% if median_admin is not None %}{{ median_admin }} day{{ median_admin|pluralize }}{% else %}—{% endif %}</dd>
+        <dt>Median days, commission vote</dt><dd>{% if median_commission is not None %}{{ median_commission }} day{{ median_commission|pluralize }}{% else %}—{% endif %}</dd>
+      </dl>
+      <p class="small muted" style="margin:0.8rem 0 0">Medians cover decisions in the last 12 months, from submission to decision.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ commission.name }}{% endblock %} · Coadesk</title>
+  <meta name="description" content="{% block description %}Apply for a certificate of appropriateness, read the design guidelines and search past decisions of the {{ commission.name }}.{% endblock %}">
+  <link rel="icon" href="{% static 'coadesk/img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'coadesk/css/coadesk.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="sr-only" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="{% url 'core:home' %}">
+        {% include "includes/logo.html" %}
+        <span>
+          <span class="brand-name">Coadesk</span>
+          <span class="brand-sub">{{ commission.name }}</span>
+        </span>
+      </a>
+      <button class="btn btn-secondary btn-sm nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-nav-toggle>Menu</button>
+      {% with path=request.path %}
+      <nav class="nav" id="site-nav" aria-label="Main">
+        <a href="{% url 'applications:apply' %}" class="{% if path|slice:':7' == '/apply/' %}active{% endif %}">Apply</a>
+        <a href="{% url 'guidelines:index' %}" class="{% if path|slice:':12' == '/guidelines/' %}active{% endif %}">Guidelines</a>
+        <a href="{% url 'properties:list' %}" class="{% if path|slice:':12' == '/properties/' %}active{% endif %}">District map</a>
+        <a href="{% url 'archive:search' %}" class="{% if path|slice:':11' == '/decisions/' %}active{% endif %}">Decisions</a>
+        <a href="{% url 'meetings:public_list' %}" class="{% if path|slice:':10' == '/meetings/' %}active{% endif %}">Meetings</a>
+        <span class="divider" aria-hidden="true"></span>
+        {% if user.is_authenticated %}
+          {% if is_commission_member %}<a href="{% url 'core:dashboard' %}" class="{% if path|slice:':7' == '/staff/' %}active{% endif %}">Staff desk</a>{% endif %}
+          <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">Sign out</button></form>
+        {% else %}
+          <a href="{% url 'login' %}">Staff sign in</a>
+        {% endif %}
+      </nav>
+      {% endwith %}
+    </div>
+  </header>
+  {% if is_commission_member and request.path|slice:':7' == '/staff/' %}
+  <div class="staffbar">
+    <div class="wrap">
+      <span class="staffbar-label">Staff desk</span>
+      <a href="{% url 'core:dashboard' %}" class="{% if request.path == '/staff/' %}active{% endif %}">Dashboard</a>
+      <a href="{% url 'applications:list' %}" class="{% if '/staff/applications/' in request.path %}active{% endif %}">Applications</a>
+      <a href="{% url 'meetings:list' %}" class="{% if '/staff/meetings/' in request.path %}active{% endif %}">Meetings</a>
+      <a href="{% url 'applications:inspections' %}" class="{% if '/staff/inspections/' in request.path %}active{% endif %}">Inspections</a>
+      {% if user.is_superuser %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <main id="main">
+    <div class="wrap">
+      {% include "includes/messages.html" %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <strong>{{ commission.name }}</strong>{% if commission.municipality %} · {{ commission.municipality }}{% endif %}<br>
+        {% if commission.meeting_schedule %}{{ commission.meeting_schedule }}<br>{% endif %}
+        {% if commission.email %}<a href="mailto:{{ commission.email }}">{{ commission.email }}</a>{% endif %}{% if commission.phone %} · {{ commission.phone }}{% endif %}
+      </div>
+      <div style="text-align:right">
+        <a href="{% url 'applications:verify_lookup' %}">Verify a certificate</a> ·
+        <a href="{% url 'archive:export_csv' %}">Open data (CSV)</a><br>
+        Powered by <a href="https://github.com/lobojoel2003/Coadesk">Coadesk</a>, free software under the AGPL-3.0<br>
+        <span class="build" title="{{ build.date }}">{{ build.label }}</span>
+      </div>
+    </div>
+  </footer>
+  <script src="{% static 'coadesk/js/app.js' %}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ property.address }}{% endblock %}
+{% block head %}{% include "includes/map_assets.html" %}{% endblock %}
+{% block content %}
+<div class="app-head">
+  <div>
+    <div class="eyebrow">{{ property.district.name|default:"Property" }}</div>
+    <h1>{{ property.address }}</h1>
+    <div class="badges"><span class="badge {{ property.status_class }}">{{ property.get_status_display }}</span>{% if property.architectural_style %}<span class="badge plain">{{ property.architectural_style }}</span>{% endif %}{% if property.construction_date %}<span class="badge plain">Built {{ property.construction_date }}</span>{% endif %}</div>
+  </div>
+  <a class="btn btn-lg" href="{% url 'applications:apply' %}?property={{ property.slug }}">Apply for work here</a>
+</div>
+<div class="split">
+  <div class="stack">
+    {% if property.photo %}<img src="{{ property.photo.url }}" alt="Front elevation of {{ property.address }}" style="border-radius:var(--radius);border:1px solid var(--line);background:#fff">{% endif %}
+    {% if property.description %}<div class="card"><h2>About the building</h2><p>{{ property.description|linebreaksbr }}</p></div>{% endif %}
+    <div class="card">
+      <div class="card-title"><h2>Decisions on record</h2><span class="muted small">{{ records|length }} decision{{ records|length|pluralize }}</span></div>
+      {% for record in records %}
+      <div class="decision-row">
+        <div class="date">{{ record.decided_on|date:"M j, Y" }}</div>
+        <div><a class="addr" href="{{ record.get_absolute_url }}">{% for wt in record.work_types.all %}{{ wt.name }}{% if not forloop.last %}, {% endif %}{% empty %}Decision{% endfor %}</a><p>{{ record.summary|truncatewords:30 }}</p></div>
+        <div><span class="badge {{ record.outcome_class }}">{{ record.get_outcome_display }}</span></div>
+      </div>
+      {% empty %}
+      <p class="empty">No decisions are recorded for this building yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card">
+      {% include "includes/map.html" with map_mode="browse" map_class="short" map_selected=property.pk %}
+      <dl class="kv" style="margin-top:1rem">
+        {% if property.parcel_id %}<dt>Parcel</dt><dd>{{ property.parcel_id }}</dd>{% endif %}
+        <dt>Status</dt><dd>{{ property.get_status_display }}</dd>
+        {% if property.district %}<dt>District</dt><dd>{{ property.district.name }}</dd>{% endif %}
+      </dl>
+    </div>
+    {% if open_applications %}
+    <div class="callout warn"><h3>Application in progress</h3><p>{{ open_applications|length }} application{{ open_applications|length|pluralize }} for this building {{ open_applications|length|pluralize:"is,are" }} under review.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

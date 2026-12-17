@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Design guidelines{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">{{ commission.name }}</div>
+    <h1>Design guidelines</h1>
+    <p class="lede">The standards the commission applies when it reviews changes to buildings in the district. Each section is numbered so staff reports and certificates can cite it.</p>
+  </div>
+</div>
+<form class="searchbar" method="get" style="margin-bottom:1rem">
+  <label class="sr-only" for="gq">Search the guidelines</label>
+  <input id="gq" type="search" name="q" value="{{ q }}" placeholder="Search, e.g. vinyl siding, slate, storm windows, solar">
+  <button class="btn" type="submit">Search</button>
+</form>
+<div class="chips" style="margin-bottom:2rem">
+  <a class="chip {% if not selected_type %}active{% endif %}" href="{% url 'guidelines:index' %}">All topics</a>
+  {% for wt in work_types %}<a class="chip {% if selected_type == wt %}active{% endif %}" href="?work_type={{ wt.slug }}">{{ wt.name }}</a>{% endfor %}
+</div>
+
+{% if q %}
+<div class="card" style="margin-bottom:2rem">
+  <div class="card-title"><h2>Results for “{{ q }}”</h2><a href="{% url 'guidelines:index' %}">Clear</a></div>
+  {% for hit in results %}
+    <article class="guideline-card">
+      <a class="fig" href="{{ hit.obj.get_absolute_url }}" tabindex="-1" aria-hidden="true">{% with fig=hit.obj.lead_figure %}{% if fig %}<img src="{{ fig.image.url }}" alt="" loading="lazy">{% else %}<span>{{ hit.obj.number }}</span>{% endif %}{% endwith %}</a>
+      <div>
+        <h4><a href="{{ hit.obj.get_absolute_url }}"><span class="num">{{ hit.obj.number }}</span>{{ hit.obj.title }}</a></h4>
+        <p>{% if hit.headline %}{{ hit.headline|safe }}{% else %}{{ hit.obj.intent|truncatewords:30 }}{% endif %}</p>
+        <div class="reasons"><span>{{ hit.obj.chapter.title }}</span></div>
+      </div>
+    </article>
+  {% empty %}
+    <p class="empty">Nothing matched. Try a different word, or browse the chapters below.</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="split" style="grid-template-columns:minmax(0,1fr) 270px">
+  <div>
+    {% for chapter in chapters %}
+    <section class="chapter" id="chapter-{{ chapter.number }}">
+      <h2><span class="n">{{ chapter.number }}</span>{{ chapter.title }}</h2>
+      {% if chapter.summary %}<p class="muted">{{ chapter.summary }}</p>{% endif %}
+      {% for section in chapter.sections.all %}
+      <article class="section-card" id="s-{{ section.number }}">
+        <div>
+          <h3><a href="{{ section.get_absolute_url }}"><span class="num">{{ section.number }}</span>{{ section.title }}</a></h3>
+          <p class="intent">{{ section.intent }}</p>
+          <div class="chips">{% for wt in section.work_types.all %}<span class="badge plain">{{ wt.name }}</span>{% endfor %}</div>
+        </div>
+        {% with fig=section.lead_figure %}{% if fig %}<figure><a href="{{ section.get_absolute_url }}"><img src="{{ fig.image.url }}" alt="{{ fig.caption }}" loading="lazy"></a></figure>{% endif %}{% endwith %}
+      </article>
+      {% endfor %}
+    </section>
+    {% empty %}
+    <p class="empty">No guidelines have been entered yet. Staff can add them in the admin.</p>
+    {% endfor %}
+  </div>
+  <aside class="sticky stack">
+    <nav class="card toc" aria-label="Chapters">
+      <h3>Chapters</h3>
+      <ol>{% for chapter in chapters %}<li><a class="chapter-link" href="#chapter-{{ chapter.number }}">{{ chapter.number }}. {{ chapter.title }}</a></li>{% endfor %}</ol>
+    </nav>
+    {% if rules %}
+    <div class="card tint">
+      <h3>Minor works</h3>
+      <p class="small muted">Staff can approve these without a hearing.</p>
+      <ul class="list small">{% for rule in rules %}<li><strong>{{ rule.code }}</strong> {{ rule.title }}{% if rule.ordinance_reference %}<div class="meta">{{ rule.ordinance_reference }}</div>{% endif %}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

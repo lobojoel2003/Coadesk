@@ -1,0 +1,15 @@
+{% load coadesk %}
+<article class="guideline-card">
+  <a class="fig" href="{{ section.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+    {% with fig=section.lead_figure %}{% if fig %}<img src="{{ fig.image.url }}" alt="" loading="lazy">{% else %}<span>{{ section.number }}</span>{% endif %}{% endwith %}
+  </a>
+  <div>
+    <h4><a href="{{ section.get_absolute_url }}" target="{{ link_target|default:'_self' }}"><span class="num">{{ section.number }}</span>{{ section.title }}</a></h4>
+    <p>{{ section.intent|truncatewords:28 }}</p>
+    {% if reasons %}
+    <div class="reasons">
+      {% for reason in reasons %}<span class="{% if reason|slice:':11' == 'Discourages' %}warn{% elif reason|slice:':9' == 'Suggested' %}ai{% endif %}">{{ reason }}</span>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</article>

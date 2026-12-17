@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load coadesk %}
+{% block title %}Staff report · {{ application.number }}{% endblock %}
+{% block content %}
+<div class="doc-toolbar"><a href="{{ application.get_absolute_url }}">← Back to the application</a><button class="btn" type="button" data-print>Print or save as PDF</button></div>
+<article class="printable">
+  <div class="eyebrow">{{ commission.name }}</div>
+  <h1 style="font-size:1.8rem">Staff report: {{ application.property.address }}</h1>
+  <dl class="kv small" style="margin-bottom:1.5rem">
+    <dt>Application</dt><dd>{{ application.number }}</dd>
+    <dt>Applicant</dt><dd>{{ application.applicant_name }} ({{ application.get_applicant_role_display|lower }})</dd>
+    <dt>Review</dt><dd>{{ application.get_review_track_display }}</dd>
+    <dt>Recommendation</dt><dd><strong>{{ report.get_recommendation_display }}</strong></dd>
+    <dt>Prepared</dt><dd>{% if report.updated_by %}{{ report.updated_by.get_full_name|default:report.updated_by.username }}, {% endif %}{{ report.updated_at|date:"F j, Y" }}</dd>
+  </dl>
+  <div class="report-body">{{ report.body|reporttext }}</div>
+  {% if application.photos.all %}
+  <h3 style="margin-top:1.5rem">Photos</h3>
+  <div class="photos">{% for photo in application.photos.all %}<a href="{{ photo.image.url }}"><img src="{{ photo.image.url }}" alt="{{ photo.caption|default:'Application photo' }}"></a>{% endfor %}</div>
+  {% endif %}
+</article>
+{% endblock %}
